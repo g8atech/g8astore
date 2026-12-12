@@ -73,7 +73,7 @@ const popular = [
               <h3><a href={`/${s.slug}/`}>{s.city}</a></h3>
               <p class="addr">{s.address}{s.hint ? `, ${s.hint.toLowerCase()}` : ""}</p>
               <p class="hrs">{compactHours(s.hours) ?? "Orari sulla scheda Google Maps"}</p>
-              {s.hours && <span class="st" data-hours={s.hours}></span>}
+              {s.hours && <span class="st" data-hours={s.hours} data-slug={s.slug}></span>}
               <div class="row">
                 <a class="btn btn-line btn-xs" href={telLink(s)}><Icon name="phone" /> Chiama</a>
                 <a class="btn btn-wa btn-xs" href={waLink(s, `Ciao G8A Store ${s.city}, ho bisogno di:`)} rel="nofollow"><WaIcon /> WhatsApp</a>

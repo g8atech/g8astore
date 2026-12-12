@@ -5,6 +5,7 @@ import WaIcon from "../components/WaIcon.astro";
 import ConsentHead from "../components/ConsentHead.astro";
 import Analytics from "../components/Analytics.astro";
 import ConsentBanner from "../components/ConsentBanner.astro";
+import ClosureBanner from "../components/ClosureBanner.astro";
 import { GUIDE_NINA } from "../data/guideNina";
 import { SITE, shops, services, saleCategories, waLink, telLink, avgRating, fmtRating, totalReviews, type Shop } from "../data/site";
 
@@ -96,6 +97,7 @@ const menu = [
       </div>
       <nav class="mnav" aria-label="Menu">{menu.map((m) => <a href={m.path}>{m.name}</a>)}</nav>
     </header>
+    <ClosureBanner shopSlug={shop?.slug} />
 
     <main><slot /></main>
 

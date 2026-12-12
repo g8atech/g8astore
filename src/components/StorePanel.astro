@@ -17,7 +17,7 @@ const { msg = "Ciao G8A Store, ho bisogno di:" } = Astro.props;
         <a class="sp-info" href={`/${s.slug}/`}>
           <b>{s.city}</b>
           <span class="sp-addr">{s.address}</span>
-          {s.hours ? <span class="st" data-hours={s.hours}></span> : null}
+          {s.hours ? <span class="st" data-hours={s.hours} data-slug={s.slug}></span> : null}
         </a>
         {s.rating && s.reviews ? <span class="sp-rate"><span class="stars" aria-hidden="true">★</span> {fmtRating(s.rating)}</span> : null}
         <div class="sp-acts">

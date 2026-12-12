@@ -1,0 +1,60 @@
+---
+// Pop-up chiusure dei negozi, letto dal vivo da Brain (tabella shop_closures, le stesse chiusure di RiparoHero e TonerHero).
+// Il sito è statico: l'avviso arriva nel browser, così una chiusura inserita in Brain compare subito senza rifare la build.
+// Valgono le chiusure con brand "tutti" o "g8astore". Nella pagina di un negozio: quelle del negozio più quelle generali;
+// altrove: tutte. Le chiusure del giorno cambiano anche lo stato "Aperto/Chiuso" accanto al negozio (.st[data-slug]).
+// Chiuso con la X, non si ripresenta nella stessa sessione del browser.
+interface Props { shopSlug?: string }
+const { shopSlug } = Astro.props;
+const URL = "https://ijrrnuurjbgugystlfry.supabase.co";
+// Chiave anon pubblica di Brain (la stessa di scripts/fetch-brain.mjs): la tabella è leggibile da tutti.
+const KEY =
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlqcnJudXVyamJndWd5c3RsZnJ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQzNTI0ODAsImV4cCI6MjA3OTkyODQ4MH0.4Txk3QeCKIUBjdPUC6MmUkepivU60qHV2gZUu68X7c8";
+---
+<div class="closure" id="closure-pop" data-shop={shopSlug ?? ""} data-url={URL} data-key={KEY} hidden></div>
+<script is:inline>
+(() => {
+  const box = document.getElementById("closure-pop");
+  if (!box) return;
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
+  const shop = (box.dataset.shop || "").toLowerCase();
+  const KEY_SEEN = "g8a-closures-seen";
+  let seen = [];
+  try { seen = JSON.parse(sessionStorage.getItem(KEY_SEEN) || "[]"); } catch {}
+  const q = `shop_closures?select=id,shop_id,title,message,start_date,end_date&is_active=eq.true` +
+    `&start_date=lte.${today}&end_date=gte.${today}&brand=in.(tutti,g8astore)&order=start_date`;
+  fetch(`${box.dataset.url}/rest/v1/${q}`, { headers: { apikey: box.dataset.key, Authorization: `Bearer ${box.dataset.key}` } })
+    .then((r) => (r.ok ? r.json() : []))
+    .then((rows) => {
+      if (!Array.isArray(rows) || !rows.length) return;
+      // Stato accanto ai negozi chiusi oggi
+      rows.filter((c) => c.shop_id).forEach((c) => {
+        const label = String(c.title || "Chiusura straordinaria").split(/\s[—–-]\s/)[0];
+        document.querySelectorAll(`.st[data-slug="${String(c.shop_id).toLowerCase()}"]`).forEach((el) => {
+          el.textContent = label; el.classList.remove("on"); el.classList.add("off");
+        });
+      });
+      const show = shop ? rows.filter((c) => !c.shop_id || String(c.shop_id).toLowerCase() === shop) : rows;
+      const msgs = new Set();
+      const items = show.filter((c) => { if (msgs.has(c.message)) return false; msgs.add(c.message); return true; });
+      if (!items.length || items.every((c) => seen.includes(c.id))) return;
+      const esc = (s) => String(s || "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+      const head = items.length === 1 ? esc(items[0].title) : "Avviso chiusure";
+      box.innerHTML = `<div class="closure-card" role="dialog" aria-modal="true" aria-labelledby="closure-t">` +
+        `<button type="button" class="closure-x" aria-label="Chiudi avviso">×</button>` +
+        `<span class="closure-ico" aria-hidden="true">!</span><h2 id="closure-t">${head}</h2>` +
+        items.map((c) => `<p>${items.length > 1 ? `<b>${esc(c.title)}</b><br>` : ""}${esc(c.message).replace(/\n/g, "<br>")}</p>`).join("") +
+        `<button type="button" class="btn closure-ok">Ho capito</button></div>`;
+      box.hidden = false;
+      const close = () => {
+        box.hidden = true;
+        try { sessionStorage.setItem(KEY_SEEN, JSON.stringify([...seen, ...items.map((c) => c.id)])); } catch {}
+      };
+      box.querySelectorAll(".closure-x, .closure-ok").forEach((b) => b.addEventListener("click", close));
+      box.addEventListener("click", (e) => { if (e.target === box) close(); });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !box.hidden) close(); });
+      box.querySelector(".closure-ok").focus();
+    })
+    .catch(() => {});
+})();
+</script>
