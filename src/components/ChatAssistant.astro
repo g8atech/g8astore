@@ -1,0 +1,41 @@
+---
+// Chat con l'assistente AI di G8A Store (Convocore).
+// Sulle pagine di un negozio parte l'assistente di quel negozio (listino e appuntamenti da Brain);
+// sulle altre pagine parte l'assistente generale, che passa la richiesta al negozio più vicino.
+interface Props {
+  shopSlug?: string;
+  path: string;
+}
+const AGENTI: Record<string, string> = {
+  generale: "k4AGkOUsg9taektNM8pR",
+  gallarate: "2j3wUj4eTOlJZp0mqkYc",
+  "busto-arsizio": "FHPMtwO3F4KO5E5JXH9T",
+  bollate: "yp89XDQ0zQeNfwaAuQAH",
+  "jerago-con-orago": "IxY82IQJcdcmQSdBo5UG",
+  lecco: "K8jusxCsH1VDDDp2y7mT",
+};
+const { shopSlug, path } = Astro.props;
+const daPercorso = path.split("/").filter(Boolean)[0];
+const chiave = shopSlug && AGENTI[shopSlug] ? shopSlug : daPercorso && AGENTI[daPercorso] && daPercorso !== "generale" ? daPercorso : "generale";
+const agentId = AGENTI[chiave];
+---
+<div style="width: 0; height: 0;" id="VG_OVERLAY_CONTAINER"></div>
+<script is:inline define:vars={{ agentId }}>
+  (function () {
+    window.VG_CONFIG = {
+      ID: agentId,
+      region: "eu",
+      render: "bottom-right",
+      stylesheets: ["https://cdn.convocore.ai/vg_live_build/styles.css"],
+    };
+    function carica() {
+      var s = document.createElement("script");
+      s.src = "https://cdn.convocore.ai/vg_live_build/vg_bundle.js";
+      s.defer = true;
+      document.body.appendChild(s);
+    }
+    // Caricata dopo la pagina, per non rallentare l'apertura del sito.
+    if (document.readyState === "complete") carica();
+    else window.addEventListener("load", carica);
+  })();
+</script>
