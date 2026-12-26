@@ -28,9 +28,11 @@ const KEY =
     .then((rows) => {
       if (!Array.isArray(rows) || !rows.length) return;
       // Stato accanto ai negozi chiusi oggi
-      rows.filter((c) => c.shop_id).forEach((c) => {
+      // (senza shop_id la chiusura vale per tutti i negozi)
+      rows.forEach((c) => {
         const label = String(c.title || "Chiusura straordinaria").split(/\s[—–-]\s/)[0];
-        document.querySelectorAll(`.st[data-slug="${String(c.shop_id).toLowerCase()}"]`).forEach((el) => {
+        const sel = c.shop_id ? `.st[data-slug="${String(c.shop_id).toLowerCase()}"]` : ".st[data-slug]";
+        document.querySelectorAll(sel).forEach((el) => {
           el.textContent = label; el.classList.remove("on"); el.classList.add("off");
         });
       });
